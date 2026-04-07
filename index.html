@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TextDiff - 文本差异对比工具</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,'Segoe UI',sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh;}
+.app{max-width:1100px;margin:0 auto;padding:20px;}
+.header{text-align:center;margin-bottom:20px;}
+.header h1{font-size:1.5em;} .header h1 span{color:#eab308;}
+textarea{width:100%;min-height:200px;background:#1e293b;border:1px solid #334155;border-radius:8px;color:#e2e8f0;padding:12px;font-family:'Courier New',monospace;font-size:13px;resize:vertical;}
+textarea:focus{outline:none;border-color:#eab308;}
+.btn{padding:12px 24px;background:#eab308;color:#000;border:none;border-radius:8px;cursor:pointer;font-size:14px;font-weight:500;margin:8px 0;}
+.diff-output{border:2px solid #334155;border-radius:8px;padding:16px;font-family:'Courier New',monospace;font-size:13px;line-height:1.8;white-space:pre-wrap;min-height:300px;background:#1e293b;}
+.diff-output .added{background:#14532d;color:#4ade80;padding:2px 4px;border-radius:3px;}
+.diff-output .removed{background:#7f1d1d;color:#fca5a5;padding:2px 4px;border-radius:3px;text-decoration:line-through;}
+.diff-output .unchanged{color:#94a3b8;}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header"><h1>Text<span>Diff</span></h1></div>
+  
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+    <div><textarea id="left" placeholder="原文...">Hello World
+This is the original text.
+It has multiple lines.
+The end.</textarea></div>
+    <div><textarea id="right" placeholder="修改后...">Hello Universe
+This is the modified text.
+It has multiple lines.
+Keep going.
+The final line.</textarea></div>
+  </div>
+  <button class="btn" onclick="compare()">对比差异</button>
+  <div class="diff-output" id="output"></div>
+</div>
+
+<script>
+function compare() {
+  const left = document.getElementById('left').value.split('\n');
+  const right = document.getElementById('right').value.split('\n');
+  
+  // Simple LCS-based diff
+  const lcs = lcsLength(left, right);
+  const diff = buildDiff(left, right, lcs);
+  
+  document.getElementById('output').innerHTML = diff.map(d => {
+    if (d.type === 'removed') return `<span class="removed">- ${d.line}</span>`;
+    if (d.type === 'added') return `<span class="added">+ ${d.line}</span>`;
+    return `<span class="unchanged">  ${d.line}</span>`;
+  }).join('\n') || '<span class="unchanged">无差异</span>';
+}
+
+function lcsLength(a, b) {
+  const m = a.length, n = b.length;
+  const dp = Array(m+1).fill().map(() => Array(n+1).fill(0));
+  for (let i = 1; i <= m; i++)
+    for (let j = 1; j <= n; j++)
+      dp[i][j] = a[i-1] === b[j-1] ? dp[i-1][j-1] + 1 : Math.max(dp[i-1][j], dp[i][j-1]);
+  return dp;
+}
+
+function buildDiff(a, b, dp) {
+  const result = [];
+  let i = a.length, j = b.length;
+  while (i > 0 || j > 0) {
+    if (i > 0 && j > 0 && a[i-1] === b[j-1]) {
+      result.unshift({type:'unchanged', line:a[i-1]});
+      i--; j--;
+    } else if (j > 0 && (i === 0 || dp[i][j-1] >= dp[i-1][j])) {
+      result.unshift({type:'added', line:b[j-1]});
+      j--;
+    } else {
+      result.unshift({type:'removed', line:a[i-1]});
+      i--;
+    }
+  }
+  return result;
+}
+
+compare();
+</script>
+</body>
+</html>
